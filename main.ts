@@ -83,6 +83,34 @@ function discBlend(cx: number, cy: number, r: number, c: RGB, a: number): void {
     }
   }
 }
+// soft ambient-occlusion shadow: dark ellipse whose alpha falls off
+// smoothly (linear in d^2) from the centre, so food lifts off the plate
+// without a hard outline. The ellipse is drawn ~20% larger than the item
+// it grounds, so the visible halo just outside the food still carries
+// real alpha instead of fading to nothing at the food's edge.
+function softShadow(cx: number, cy: number, rx: number, ry: number, a: number): void {
+  const SHADOW: RGB = [38, 26, 14];
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry;
+      const d2 = dx * dx + dy * dy;
+      if (d2 <= 1) blend(x, y, SHADOW, a * (1 - d2));
+    }
+  }
+}
+// crisp rotated ellipse blend (hard edge, uniform alpha) — specular glints
+function ellipseBlend(cx: number, cy: number, rx: number, ry: number, rot: number, c: RGB, a: number): void {
+  const cos = Math.cos(rot), sin = Math.sin(rot);
+  const ext = rx + ry;
+  for (let y = Math.floor(cy - ext); y <= Math.ceil(cy + ext); y++) {
+    for (let x = Math.floor(cx - ext); x <= Math.ceil(cx + ext); x++) {
+      const dx = x - cx, dy = y - cy;
+      const u = (dx * cos + dy * sin) / rx;
+      const v = (-dx * sin + dy * cos) / ry;
+      if (u * u + v * v <= 1) blend(x, y, c, a);
+    }
+  }
+}
 function ring(cx: number, cy: number, r0: number, r1: number, c: RGB, a: number): void {
   for (let y = Math.floor(cy - r1); y <= Math.ceil(cy + r1); y++) {
     for (let x = Math.floor(cx - r1); x <= Math.ceil(cx + r1); x++) {
@@ -214,6 +242,30 @@ function drawPlate(): void {
   discBlend(512, 280, 95, [255, 255, 255], 0.07);
 }
 
+// soft ambient-occlusion shadows under every food item, drawn on the
+// bare plate (before any food) so each item lifts off the surface
+// instead of reading flat. Shadows sit slightly down-right of each item,
+// as if lit from the upper left.
+function drawContactShadows(): void {
+  // fried egg white (spans roughly +/-190 x, +/-140 y around 478, 492)
+  softShadow(490, 510, 225, 190, 0.30);
+  // toast soldiers (centres 690/478, 716/528, 728/580)
+  softShadow(702, 494, 40, 92, 0.28);
+  softShadow(728, 544, 40, 92, 0.28);
+  softShadow(740, 596, 40, 92, 0.28);
+  // potato wedges
+  const pots: Array<[number, number, number]> = [
+    [330, 640, 52], [400, 678, 46], [300, 700, 40],
+    [380, 600, 38], [470, 725, 44], [545, 758, 38],
+  ];
+  for (const [cx, cy, r] of pots) softShadow(cx + 8, cy + 10, r * 1.25, r * 1.15, 0.28);
+  // greens
+  const leaves: Array<[number, number, number]> = [
+    [630, 700, 74], [700, 752, 66], [560, 798, 60], [722, 688, 58],
+  ];
+  for (const [cx, cy, len] of leaves) softShadow(cx + 5, cy + 7, len / 2 + 10, 22, 0.24);
+}
+
 // fried egg: wavy white, one big glossy yolk, runny cut spilling down-right
 function drawEgg(): void {
   const cx = 478, cy = 492;
@@ -254,6 +306,12 @@ function drawEgg(): void {
   // yolk gloss streaks on the spill
   thickLine(520, 548, 580, 586, 5, [255, 226, 150], 0.7);
   thickLine(500, 540, 545, 572, 4, [255, 226, 150], 0.5);
+  // crisp specular glints on the open yolk spill — liquid sheen, not a
+  // sparkle field: one bright streak on the main spill plus a small dot
+  // on the lower pool, each with a faint halo underneath
+  ellipseBlend(552, 566, 20, 7, 0.83, [255, 255, 255], 0.22);
+  ellipseBlend(552, 566, 13, 4, 0.83, [255, 255, 255], 0.95);
+  ellipseBlend(598, 600, 8, 3, 0.83, [255, 255, 255], 0.9);
 }
 
 // toast soldiers, buttered, leaning at the plate's right edge
@@ -345,6 +403,12 @@ function drawTomatoes(): void {
       const a = w.rot + 0.2 + (i / 5) * 1.1;
       discBlend(w.cx + Math.cos(a) * 34, w.cy + Math.sin(a) * 34, 4, [255, 170, 120], 0.8);
     }
+    // crisp specular glint on the glossy flesh — moisture sheen, one per
+    // wedge: a bright streak with a faint halo, on the inner flesh
+    const ga = w.rot + 0.75;
+    const gx = w.cx + Math.cos(ga) * 36, gy = w.cy + Math.sin(ga) * 36;
+    ellipseBlend(gx, gy, 13, 4, ga + 0.5, [255, 255, 255], 0.25);
+    ellipseBlend(gx, gy, 9, 3, ga + 0.5, [255, 255, 255], 0.9);
   }
 }
 
@@ -501,6 +565,7 @@ function main(): void {
   drawTable();
   drawPlacemat();
   drawPlate();
+  drawContactShadows();
   drawPotatoes();
   drawTomatoes();
   drawToast();
