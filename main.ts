@@ -143,6 +143,7 @@ const GLYPHS: Record<string, number[]> = {
   "I": [0x0e, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0e],
   "P": [0x1e, 0x11, 0x11, 0x1e, 0x10, 0x10, 0x10],
   "L": [0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1f],
+  "M": [0x11, 0x1b, 0x15, 0x15, 0x11, 0x11, 0x11],
   "A": [0x0e, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11],
   "T": [0x1f, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04],
   "1": [0x04, 0x0c, 0x04, 0x04, 0x04, 0x04, 0x0e],
@@ -209,8 +210,8 @@ function drawPlate(): void {
   ring(512, 540, 296, 306, [232, 226, 214], 0.6);
   // inner shadow at the bottom of the well, highlight at the top
   ring(512, 540, 300, 322, [120, 110, 96], 0.10);
-  ellipse(400, 400, 220, 90, [255, 255, 255], [255, 255, 255]);
-  discBlend(400, 400, 150, [255, 255, 255], 0.12);
+  // soft light pooling at the top of the well, clear of the egg
+  discBlend(512, 280, 95, [255, 255, 255], 0.07);
 }
 
 // fried egg: wavy white, one big glossy yolk, runny cut spilling down-right
@@ -258,9 +259,9 @@ function drawEgg(): void {
 // toast soldiers, buttered, leaning at the plate's right edge
 function drawToast(): void {
   const soldiers: Array<{ x: number; y: number; a: number }> = [
-    { x: 690, y: 420, a: -0.42 },
-    { x: 716, y: 470, a: -0.28 },
-    { x: 728, y: 522, a: -0.12 },
+    { x: 690, y: 478, a: -0.42 },
+    { x: 716, y: 528, a: -0.28 },
+    { x: 728, y: 580, a: -0.12 },
   ];
   for (const s of soldiers) {
     const w = 46, h = 150;
@@ -294,6 +295,8 @@ function drawPotatoes(): void {
     { cx: 400, cy: 678, r: 46, rot: -0.2 },
     { cx: 300, cy: 700, r: 40, rot: 0.9 },
     { cx: 380, cy: 600, r: 38, rot: 0.5 },
+    { cx: 470, cy: 725, r: 44, rot: 0.1 },
+    { cx: 545, cy: 758, r: 38, rot: -0.6 },
   ];
   for (const w of wedges) {
     const pts: Array<[number, number]> = [];
@@ -320,6 +323,7 @@ function drawTomatoes(): void {
   const wedges: Array<{ cx: number; cy: number; rot: number }> = [
     { cx: 640, cy: 330, rot: -0.5 },
     { cx: 700, cy: 380, rot: 0.4 },
+    { cx: 440, cy: 790, rot: -2.4 },
   ];
   for (const w of wedges) {
     const pts: Array<[number, number]> = [];
@@ -347,10 +351,10 @@ function drawTomatoes(): void {
 // a small tangle of greens + a fork on the placemat
 function drawGreensAndFork(): void {
   const leaves: Array<{ cx: number; cy: number; a: number; len: number }> = [
-    { cx: 620, cy: 690, a: 0.5, len: 74 },
-    { cx: 660, cy: 660, a: 0.9, len: 66 },
-    { cx: 600, cy: 730, a: 0.2, len: 60 },
-    { cx: 690, cy: 710, a: 1.2, len: 58 },
+    { cx: 630, cy: 700, a: 0.5, len: 74 },
+    { cx: 700, cy: 752, a: 0.9, len: 66 },
+    { cx: 560, cy: 798, a: 0.2, len: 60 },
+    { cx: 722, cy: 688, a: 1.2, len: 58 },
   ];
   for (const l of leaves) {
     ellipse(l.cx, l.cy, l.len / 2, 13, [74, 138, 58], [38, 88, 34]);
@@ -429,7 +433,7 @@ function drawGarnish(): void {
   discBlend(706, 384, 4, [255, 255, 255], 0.4);
   // a pinch of flaky salt on the toast
   for (let i = 0; i < 10; i++) {
-    discBlend(700 + rand() * 40, 430 + rand() * 130, 1.6, [255, 255, 255], 0.8);
+    discBlend(700 + rand() * 40, 480 + rand() * 130, 1.6, [255, 255, 255], 0.8);
   }
 }
 
