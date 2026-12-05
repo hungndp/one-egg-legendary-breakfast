@@ -460,7 +460,7 @@ function encodePNG(): Buffer {
   const raw = Buffer.alloc(H * (1 + W * 3));
   for (let y = 0; y < H; y++) {
     raw[y * (1 + W * 3)] = 0; // filter: none
-    px.copy(raw, y * (1 + W * 3) + 1, y * W * 3, (y + 1) * W * 3);
+    raw.set(px.subarray(y * W * 3, (y + 1) * W * 3), y * (1 + W * 3) + 1);
   }
   const idat = zlib.deflateSync(raw, { level: 9 });
   const ihdr = Buffer.alloc(13);
